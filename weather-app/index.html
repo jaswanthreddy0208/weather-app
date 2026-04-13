@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>WeatherLens — by Jaswanth</title>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet"/>
+  <!-- Bootstrap Icons -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"/>
+
+  <!-- Your stylesheet -->
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+<div id="particles"></div>
+
+<div class="app">
+  <!-- HEADER -->
+  <header>
+    <div class="logo">
+      <span class="logo-icon">🌤</span>
+      Weather<span>Lens</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:.6rem;">
+      <button class="reset-key-btn" onclick="resetKey()" title="Change API key">
+        <i class="bi bi-key"></i> API Key
+      </button>
+      <div class="unit-toggle">
+      <button class="unit-btn active" id="btn-c" onclick="setUnit('metric')">°C</button>
+      <button class="unit-btn" id="btn-f" onclick="setUnit('imperial')">°F</button>
+    </div>
+    </div>
+  </header>
+
+  <!-- API KEY BANNER -->
+  <div class="api-banner" id="api-banner">
+    <i class="bi bi-key-fill"></i>
+    <span>Enter your free OpenWeatherMap API key to get live data:</span>
+    <input type="text" id="api-key-input" placeholder="e.g. a1b2c3d4e5f6..." />
+    <button onclick="saveApiKey()">Save Key</button>
+    <a href="https://openweathermap.org/api" target="_blank" style="color:var(--accent);font-size:.82rem;white-space:nowrap;">Get free key →</a>
+  </div>
+
+  <!-- SEARCH -->
+  <div class="search-wrap">
+    <input type="text" id="search-input" placeholder="Search city, e.g. London, Chennai, Tokyo…"
+      autocomplete="off" onkeydown="handleKey(event)" oninput="showSuggestions(this.value)"/>
+    <button class="search-btn" onclick="fetchWeather()" aria-label="Search">
+      <i class="bi bi-search"></i>
+    </button>
+    <div class="search-suggestions" id="suggestions"></div>
+  </div>
+
+  <div class="error-msg" id="error-msg"></div>
+
+  <!-- EMPTY STATE -->
+  <div class="empty-state" id="empty-state">
+    <div class="empty-icon">🌍</div>
+    <div class="empty-title">Search for any city</div>
+    <div class="empty-sub">Get real-time weather, 5-day forecasts, hourly breakdowns<br/>and air quality — all in one place.</div>
+    <div class="demo-btns">
+      <button class="demo-btn" onclick="quickSearch('Chennai')">🌴 Chennai</button>
+      <button class="demo-btn" onclick="quickSearch('London')">🎡 London</button>
+      <button class="demo-btn" onclick="quickSearch('Tokyo')">⛩ Tokyo</button>
+      <button class="demo-btn" onclick="quickSearch('New York')">🗽 New York</button>
+      <button class="demo-btn" onclick="quickSearch('Mumbai')">🏙 Mumbai</button>
+    </div>
+  </div>
+
+  <!-- MAIN WEATHER CARD -->
+  <div class="weather-main" id="weather-main">
+    <div class="main-top">
+      <div class="location-wrap">
+        <div class="city-name" id="city-name">—</div>
+        <div class="country-date">
+          <i class="bi bi-geo-alt-fill" style="font-size:.75rem;"></i>
+          <span id="country-date">—</span>
+        </div>
+      </div>
+      <div class="temp-wrap">
+        <div class="main-temp" id="main-temp">—<sup id="temp-unit">°C</sup></div>
+        <div class="feels-like" id="feels-like">Feels like —</div>
+      </div>
+    </div>
+
+    <div class="weather-icon-row">
+      <div class="w-icon" id="w-icon">—</div>
+      <div>
+        <div class="w-desc" id="w-desc">—</div>
+        <div class="w-range" id="w-range">H: — · L: —</div>
+      </div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-icon"><i class="bi bi-droplet-fill"></i></div>
+        <div class="stat-label">Humidity</div>
+        <div class="stat-value" id="humidity">—</div>
+        <div class="stat-unit">%</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><i class="bi bi-wind"></i></div>
+        <div class="stat-label">Wind Speed</div>
+        <div class="stat-value" id="wind">—</div>
+        <div class="stat-unit" id="wind-unit">km/h</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><i class="bi bi-eye-fill"></i></div>
+        <div class="stat-label">Visibility</div>
+        <div class="stat-value" id="visibility">—</div>
+        <div class="stat-unit">km</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><i class="bi bi-thermometer-half"></i></div>
+        <div class="stat-label">Pressure</div>
+        <div class="stat-value" id="pressure">—</div>
+        <div class="stat-unit">hPa</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><i class="bi bi-cloud-fill"></i></div>
+        <div class="stat-label">Cloud Cover</div>
+        <div class="stat-value" id="clouds">—</div>
+        <div class="stat-unit">%</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><i class="bi bi-sun-fill"></i></div>
+        <div class="stat-label">UV Index</div>
+        <div class="stat-value" id="uvi">—</div>
+        <div class="stat-unit">/ 11+</div>
+      </div>
+    </div>
+
+    <!-- Sun times -->
+    <div class="sun-bar">
+      <div class="sun-row">
+        <div class="sun-item">
+          <i class="bi bi-sunrise-fill" style="color:#f6c549;font-size:1.3rem;"></i>
+          <div>
+            <div style="font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;">Sunrise</div>
+            <div class="sun-time" id="sunrise">—</div>
+          </div>
+        </div>
+        <div class="sun-track"><div class="sun-fill" id="sun-fill"></div></div>
+        <div class="sun-item">
+          <div style="text-align:right;">
+            <div style="font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;">Sunset</div>
+            <div class="sun-time" id="sunset">—</div>
+          </div>
+          <i class="bi bi-sunset-fill" style="color:#ff7b1e;font-size:1.3rem;"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOURLY -->
+  <div id="hourly-section" style="display:none; animation: slideUp .6s ease;">
+    <div class="section-title">Hourly Forecast</div>
+    <div class="hourly-scroll" id="hourly-row"></div>
+  </div>
+
+  <!-- 5-DAY FORECAST -->
+  <div id="forecast-section" style="display:none; animation: slideUp .6s ease;">
+    <div class="section-title">5-Day Forecast</div>
+    <div class="forecast-row" id="forecast-row"></div>
+  </div>
+
+  <!-- AIR QUALITY -->
+  <div class="aqi-card" id="aqi-card" style="display:none;">
+    <div class="section-title" style="margin-bottom:.8rem;">Air Quality</div>
+    <div class="aqi-row">
+      <div>
+        <div class="aqi-num" id="aqi-num">—</div>
+        <div class="aqi-label" id="aqi-label">—</div>
+      </div>
+      <div class="aqi-track">
+        <div class="aqi-bar"><div class="aqi-pointer" id="aqi-pointer"></div></div>
+        <div style="display:flex;justify-content:space-between;margin-top:.5rem;font-size:.7rem;color:var(--muted);">
+          <span>Good</span><span>Moderate</span><span>Unhealthy</span><span>Hazardous</span>
+        </div>
+      </div>
+      <div style="font-size:.8rem;color:var(--muted);max-width:120px;line-height:1.5;" id="aqi-desc">—</div>
+    </div>
+  </div>
+
+  <footer>
+    Built by <strong style="color:rgba(255,255,255,0.6);">Jaswanth Kumar Reddy</strong> ·
+    Powered by <a href="https://openweathermap.org" target="_blank">OpenWeatherMap API</a>
+  </footer>
+</div>
+<!-- Your script -->
+<script src="script.js"></script>
+</body>
+</html>
